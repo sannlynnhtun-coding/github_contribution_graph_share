@@ -1,0 +1,13 @@
+{
+  "name": "github-contribution-graph-share",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.cjs"
+  },
+  "dependencies": {
+    "@vercel/og": "^1.4.0",
+    "react": "^19.3.1"
+  }
+}

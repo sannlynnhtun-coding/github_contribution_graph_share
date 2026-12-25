@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/", "destination": "/api/share" },
+    { "source": "/index.html", "destination": "/api/share" }
+  ],
+  "functions": {
+    "api/share.js": { "includeFiles": "index.html" }
+  }
+}
