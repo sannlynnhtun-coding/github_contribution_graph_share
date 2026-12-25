@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Contribution Graph Share</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-card: #0d1117;
+      --border-card: #30363d;
+      --text-main: #c9d1d9;
+      --text-muted: #8b949e;
+      --level-0: #161b22;
+      --level-1: #0e4429;
+      --level-2: #006d32;
+      --level-3: #26a641;
+      --level-4: #39d353;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .theme-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-card);
+      color: var(--text-main);
+    }
+
+    .theme-muted {
+      color: var(--text-muted);
+    }
+
+    .level-0 { background-color: var(--level-0); border-color: rgba(255,255,255,0.06); }
+    .level-1 { background-color: var(--level-1); border-color: rgba(255,255,255,0.06); }
+    .level-2 { background-color: var(--level-2); border-color: rgba(255,255,255,0.06); }
+    .level-3 { background-color: var(--level-3); border-color: rgba(255,255,255,0.06); }
+    .level-4 { background-color: var(--level-4); border-color: rgba(255,255,255,0.06); }
+
+    .graph-scroll::-webkit-scrollbar { height: 6px; }
+    .graph-scroll::-webkit-scrollbar-track { background: var(--bg-card); }
+    .graph-scroll::-webkit-scrollbar-thumb { background: var(--border-card); border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-[#0d1117] text-[#c9d1d9] min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 antialiased">
+
+  <div class="w-full max-w-4xl space-y-6">
+    <!-- Header & Search Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <svg class="w-8 h-8 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+        </svg>
+        <div>
+          <h1 class="text-xl font-semibold text-white tracking-tight">Contribution Graph Card</h1>
+          <p class="text-xs text-[#8b949e]">Enter any GitHub username to generate and share your activity</p>
+        </div>
+      </div>
+
+      <form id="searchForm" class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="relative flex-1 sm:w-64">
+          <svg class="w-4 h-4 text-[#8b949e] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            type="text"
+            id="usernameInput"
+            placeholder="e.g. sannlynnhtun-coding"
+            required
+            class="w-full bg-[#010409] border border-[#30363d] text-sm text-white rounded-md pl-9 pr-3 py-2 focus:outline-none focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] transition"
+          />
+        </div>
+        <button
+          type="submit"
+          id="submitBtn"
+          class="bg-[#238636] hover:bg-[#2ea043] text-white text-sm font-medium px-4 py-2 rounded-md border border-[rgba(240,246,252,0.1)] transition cursor-pointer disabled:opacity-50"
+        >
+          Generate
+        </button>
+      </form>
+    </div>
+
+    <!-- Theme Switcher -->
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs text-[#8b949e] mr-1">Theme:</span>
+      <div id="themeButtons" class="flex flex-wrap items-center gap-1.5"></div>
+    </div>
+
+    <!-- Error Message -->
+    <div id="errorBox" class="hidden bg-[#490202]/40 border border-[#f85149]/50 text-[#ff7b72] text-sm px-4 py-3 rounded-md"></div>
+
+    <!-- Loading Skeleton -->
+    <div id="loadingBox" class="hidden bg-[#0d1117] border border-[#30363d] rounded-md p-8 text-center text-sm text-[#8b949e]">
+      Fetching contribution data...
+    </div>
+
+    <!-- Shareable Graph Section -->
+    <div id="graphSection" class="hidden space-y-4">
+      <!-- Exportable Card Container -->
+      <div id="captureCard" class="theme-card border rounded-lg p-5 space-y-3 transition-colors duration-200">
+        <div class="flex items-center justify-between text-sm">
+          <span id="totalText" class="font-normal"></span>
+          <a id="userLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs theme-muted hover:text-[#58a6ff] transition font-medium"></a>
+        </div>
+
+        <div class="graph-scroll overflow-x-auto pb-1">
+          <div class="inline-block min-w-max">
+            <!-- Months Row -->
+            <div id="monthsRow" class="flex text-[11px] theme-muted mb-1.5 pl-8"></div>
+
+            <div class="flex items-start gap-2">
+              <!-- Day Labels -->
+              <div class="grid grid-rows-7 gap-[3px] text-[10px] theme-muted leading-[11px] pt-[1px] w-6 shrink-0 select-none">
+                <span></span>
+                <span>Mon</span>
+                <span></span>
+                <span>Wed</span>
+                <span></span>
+                <span>Fri</span>
+                <span></span>
+              </div>
+
+              <!-- Grid Columns (Weeks) -->
+              <div id="calendarGrid" class="flex gap-[3px]"></div>
+            </div>
+
+            <!-- Footer Legend -->
+            <div class="flex items-center justify-between mt-3 pl-8 text-[11px] theme-muted">
+              <span>github.com/<span id="footerUsername"></span></span>
+              <div class="flex items-center gap-1.5">
+                <span>Less</span>
+                <span class="w-[10px] h-[10px] rounded-[2px] border level-0"></span>
+                <span class="w-[10px] h-[10px] rounded-[2px] border level-1"></span>
+                <span class="w-[10px] h-[10px] rounded-[2px] border level-2"></span>
+                <span class="w-[10px] h-[10px] rounded-[2px] border level-3"></span>
+                <span class="w-[10px] h-[10px] rounded-[2px] border level-4"></span>
+                <span>More</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Share Action Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-[#161b22] border border-[#30363d] rounded-lg px-4 py-3">
+        <span class="text-xs text-[#8b949e]">Share this graph:</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Download PNG -->
+          <button
+            id="downloadBtn"
+            class="inline-flex items-center gap-1.5 bg-[#21262d] hover:bg-[#30363d] text-[#c9d1d9] border border-[#30363d] text-xs font-medium px-3 py-2 rounded-md transition cursor-pointer disabled:opacity-50"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="downloadBtnText">Download PNG</span>
+          </button>
+
+          <!-- Copy Link -->
+          <button
+            id="copyLinkBtn"
+            class="inline-flex items-center gap-1.5 bg-[#21262d] hover:bg-[#30363d] text-[#c9d1d9] border border-[#30363d] text-xs font-medium px-3 py-2 rounded-md transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+            <span id="copyLinkText">Copy Link</span>
+          </button>
+
+          <!-- Share on X -->
+          <a
+            id="shareXBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 bg-black hover:bg-[#1f242c] text-white border border-[#30363d] text-xs font-medium px-3 py-2 rounded-md transition"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+            Share on X
+          </a>
+
+          <!-- Share on Facebook -->
+          <a
+            id="shareFbBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 bg-[#1877f2] hover:bg-[#166fe5] text-white text-xs font-medium px-3 py-2 rounded-md transition"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+            </svg>
+            Facebook
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Tooltip -->
+  <div id="tooltip" class="hidden fixed z-50 bg-[#6e7681] text-white text-xs px-2.5 py-1.5 rounded-md shadow-lg pointer-events-none whitespace-nowrap"></div>
+
+  <script>
+    $(function () {
+      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      // Developer-favorite color palettes
+      const THEMES = {
+        github: {
+          name: 'GitHub',
+          bg: '#0d1117',
+          border: '#30363d',
+          text: '#c9d1d9',
+          muted: '#8b949e',
+          levels: ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353']
+        },
+        dracula: {
+          name: 'Dracula',
+          bg: '#282a36',
+          border: '#44475a',
+          text: '#f8f8f2',
+          muted: '#9ea7c2',
+          levels: ['#343746', '#4d3b66', '#7b4fa0', '#bd93f9', '#ff79c6']
+        },
+        tokyo: {
+          name: 'Tokyo Night',
+          bg: '#1a1b26',
+          border: '#2f3549',
+          text: '#c0caf5',
+          muted: '#787c99',
+          levels: ['#24283b', '#274060', '#3d59a1', '#7aa2f7', '#bb9af7']
+        },
+        nord: {
+          name: 'Nord',
+          bg: '#2e3440',
+          border: '#434c5e',
+          text: '#eceff4',
+          muted: '#9aa5b8',
+          levels: ['#3b4252', '#4c566a', '#5e81ac', '#81a1c1', '#88c0d0']
+        },
+        gruvbox: {
+          name: 'Gruvbox',
+          bg: '#282828',
+          border: '#504945',
+          text: '#ebdbb2',
+          muted: '#a89984',
+          levels: ['#3c3836', '#665c20', '#98971a', '#b8bb26', '#fabd2f']
+        },
+        halloween: {
+          name: 'Halloween',
+          bg: '#0d1117',
+          border: '#30363d',
+          text: '#c9d1d9',
+          muted: '#8b949e',
+          levels: ['#161b22', '#631c03', '#bd561d', '#fa7a18', '#fddf68']
+        },
+        winter: {
+          name: 'Winter',
+          bg: '#0d1117',
+          border: '#30363d',
+          text: '#c9d1d9',
+          muted: '#8b949e',
+          levels: ['#161b22', '#0a3069', '#0969da', '#54aeff', '#b6e3ff']
+        }
+      };
+
+      let currentUsername = '';
+      let currentTotal = 0;
+      let currentContributions = [];
+      let currentTheme = 'github';
+
+      function renderThemeButtons() {
+        const $wrap = $('#themeButtons').empty();
+        Object.entries(THEMES).forEach(([key, theme]) => {
+          const isActive = key === currentTheme;
+          const $btn = $(`
+            <button
+              type="button"
+              data-theme="${key}"
+              class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md border transition cursor-pointer ${
+                isActive
+                  ? 'bg-[#21262d] border-[#58a6ff] text-white'
+                  : 'bg-[#161b22] border-[#30363d] text-[#8b949e] hover:text-white hover:border-[#8b949e]'
+              }"
+            >
+              <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${theme.levels[4]}"></span>
+              ${theme.name}
+            </button>
+          `);
+          $wrap.append($btn);
+        });
+      }
+
+      function applyTheme(themeKey) {
+        if (!THEMES[themeKey]) themeKey = 'github';
+        currentTheme = themeKey;
+        const t = THEMES[themeKey];
+        const root = document.documentElement.style;
+        root.setProperty('--bg-card', t.bg);
+        root.setProperty('--border-card', t.border);
+        root.setProperty('--text-main', t.text);
+        root.setProperty('--text-muted', t.muted);
+        t.levels.forEach((color, idx) => {
+          root.setProperty(`--level-${idx}`, color);
+        });
+        renderThemeButtons();
+        if (currentUsername) {
+          updateShareLinks(currentUsername, currentTotal);
+        }
+      }
+
+      function getShareUrl(username) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('user', username);
+        url.searchParams.set('theme', currentTheme);
+        return url.toString();
+      }
+
+      function updateShareLinks(username, total) {
+        const shareUrl = getShareUrl(username);
+        const shareText = `My GitHub contribution graph: ${total.toLocaleString()} contributions in the last year.`;
+
+        try {
+          window.history.replaceState({}, '', shareUrl);
+        } catch (err) {
+          // Safe fallback inside sandboxed iframes
+        }
+
+        $('#shareXBtn').attr(
+          'href',
+          `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`
+        );
+
+        $('#shareFbBtn').attr(
+          'href',
+          `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(shareText)}`
+        );
+      }
+
+      function showError(msg) {
+        $('#errorBox').text(msg).removeClass('hidden');
+      }
+
+      function loadContributions(username) {
+        const cleanUser = username.trim().replace(/^@/, '');
+        if (!cleanUser) return;
+
+        $('#errorBox').addClass('hidden');
+        $('#graphSection').addClass('hidden');
+        $('#loadingBox').removeClass('hidden');
+        $('#submitBtn').prop('disabled', true);
+
+        $.ajax({
+          url: `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(cleanUser)}?y=last`,
+          method: 'GET',
+          dataType: 'json',
+          success: function (res) {
+            if (!res || !res.contributions || !res.contributions.length) {
+              showError(`No contribution data found for "${cleanUser}".`);
+              return;
+            }
+            renderGraph(cleanUser, res);
+          },
+          error: function () {
+            showError(`Could not find GitHub user "${cleanUser}" or the API is temporarily unavailable.`);
+          },
+          complete: function () {
+            $('#loadingBox').addClass('hidden');
+            $('#submitBtn').prop('disabled', false);
+          }
+        });
+      }
+
+      function renderGraph(username, data) {
+        const contributions = data.contributions;
+        const total = data.total && data.total.lastYear
+          ? data.total.lastYear
+          : contributions.reduce((s, d) => s + d.count, 0);
+
+        currentUsername = username;
+        currentTotal = total;
+        currentContributions = contributions;
+
+        $('#totalText').html(`<span class="font-semibold">${total.toLocaleString()}</span> contributions in the last year`);
+        $('#userLink')
+          .attr('href', `https://github.com/${encodeURIComponent(username)}`)
+          .text(`@${username}`);
+        $('#footerUsername').text(username);
+
+        const $grid = $('#calendarGrid').empty();
+        const $months = $('#monthsRow').empty();
+
+        const firstDate = new Date(contributions[0].date + 'T00:00:00');
+        const startDay = firstDate.getDay();
+        const padded = Array(startDay).fill(null).concat(contributions);
+
+        let lastMonth = -1;
+
+        for (let i = 0; i < padded.length; i += 7) {
+          const week = padded.slice(i, i + 7);
+          const $col = $('<div class="grid grid-rows-7 gap-[3px]"></div>');
+
+          let monthLabel = '';
+          const validDay = week.find(d => d !== null);
+          if (validDay) {
+            const m = new Date(validDay.date + 'T00:00:00').getMonth();
+            if (m !== lastMonth) {
+              monthLabel = MONTHS[m];
+              lastMonth = m;
+            }
+          }
+          $months.append(`<div class="w-[14px] shrink-0 overflow-visible whitespace-nowrap">${monthLabel}</div>`);
+
+          week.forEach(day => {
+            if (!day) {
+              $col.append('<div class="w-[11px] h-[11px]"></div>');
+            } else {
+              const $cell = $(`<div class="w-[11px] h-[11px] rounded-[2px] border level-${day.level} cursor-pointer"></div>`);
+              $cell.data('info', day);
+              $col.append($cell);
+            }
+          });
+
+          $grid.append($col);
+        }
+
+        updateShareLinks(username, total);
+        $('#graphSection').removeClass('hidden');
+      }
+
+      // Theme click handler
+      $('#themeButtons').on('click', 'button[data-theme]', function () {
+        applyTheme($(this).data('theme'));
+      });
+
+      // Form submit
+      $('#searchForm').on('submit', function (e) {
+        e.preventDefault();
+        loadContributions($('#usernameInput').val());
+      });
+
+      // Copy Link (iframe-safe fallback with execCommand)
+      $('#copyLinkBtn').on('click', function () {
+        const shareUrl = getShareUrl(currentUsername);
+        const tempInput = document.createElement('input');
+        tempInput.value = shareUrl;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand('copy');
+          $('#copyLinkText').text('Copied!');
+          setTimeout(() => $('#copyLinkText').text('Copy Link'), 2000);
+        } catch (err) {
+          showError('Could not copy link automatically. Please copy it from the address bar.');
+        } finally {
+          document.body.removeChild(tempInput);
+        }
+      });
+
+      // Download PNG via direct HTML5 Canvas rendering
+      $('#downloadBtn').on('click', function () {
+        if (!currentContributions.length) return;
+        const $btn = $(this);
+        const $text = $('#downloadBtnText');
+        $btn.prop('disabled', true);
+        $text.text('Exporting...');
+
+        try {
+          const theme = THEMES[currentTheme] || THEMES.github;
+          const firstDate = new Date(currentContributions[0].date + 'T00:00:00');
+          const startDay = firstDate.getDay();
+          const padded = Array(startDay).fill(null).concat(currentContributions);
+          const totalWeeks = Math.ceil(padded.length / 7);
+
+          const scale = 2;
+          const cellSize = 11;
+          const cellGap = 3;
+          const step = cellSize + cellGap;
+          const padX = 24;
+          const padY = 24;
+          const leftLabelW = 30;
+          const headerH = 30;
+          const monthsH = 18;
+          const footerH = 26;
+
+          const width = padX * 2 + leftLabelW + totalWeeks * step;
+          const height = padY * 2 + headerH + monthsH + 7 * step + footerH;
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width * scale;
+          canvas.height = height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(scale, scale);
+
+          // Card background
+          ctx.fillStyle = theme.bg;
+          ctx.fillRect(0, 0, width, height);
+
+          // Card border
+          ctx.strokeStyle = theme.border;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
+
+          // Header text
+          ctx.fillStyle = theme.text;
+          ctx.font = '600 14px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+          const countText = currentTotal.toLocaleString();
+          ctx.fillText(countText, padX, padY + 14);
+          const countW = ctx.measureText(countText).width;
+          ctx.font = '400 14px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText(' contributions in the last year', padX + countW, padY + 14);
+
+          ctx.fillStyle = theme.muted;
+          ctx.font = '500 12px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(`@${currentUsername}`, width - padX, padY + 14);
+          ctx.textAlign = 'left';
+
+          const gridOriginX = padX + leftLabelW;
+          const gridOriginY = padY + headerH + monthsH;
+
+          // Day labels
+          ctx.fillStyle = theme.muted;
+          ctx.font = '400 10px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText('Mon', padX, gridOriginY + 1 * step + 9);
+          ctx.fillText('Wed', padX, gridOriginY + 3 * step + 9);
+          ctx.fillText('Fri', padX, gridOriginY + 5 * step + 9);
+
+          let lastMonth = -1;
+          for (let w = 0; w < totalWeeks; w++) {
+            const week = padded.slice(w * 7, w * 7 + 7);
+            const validDay = week.find(d => d !== null);
+            if (validDay) {
+              const m = new Date(validDay.date + 'T00:00:00').getMonth();
+              if (m !== lastMonth) {
+                ctx.fillStyle = theme.muted;
+                ctx.font = '400 11px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+                ctx.fillText(MONTHS[m], gridOriginX + w * step, padY + headerH + 10);
+                lastMonth = m;
+              }
+            }
+
+            week.forEach((day, dIdx) => {
+              if (!day) return;
+              const x = gridOriginX + w * step;
+              const y = gridOriginY + dIdx * step;
+              ctx.fillStyle = theme.levels[day.level] || theme.levels[0];
+              ctx.beginPath();
+              ctx.roundRect(x, y, cellSize, cellSize, 2);
+              ctx.fill();
+            });
+          }
+
+          // Footer
+          const footerY = gridOriginY + 7 * step + 18;
+          ctx.fillStyle = theme.muted;
+          ctx.font = '400 11px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText(`github.com/${currentUsername}`, gridOriginX, footerY);
+
+          const legendStartX = width - padX - 115;
+          ctx.fillText('Less', legendStartX, footerY);
+          theme.levels.forEach((col, idx) => {
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.roundRect(legendStartX + 30 + idx * 14, footerY - 9, 10, 10, 2);
+            ctx.fill();
+          });
+          ctx.fillStyle = theme.muted;
+          ctx.fillText('More', legendStartX + 102, footerY);
+
+          canvas.toBlob(function (blob) {
+            if (!blob) {
+              showError('Could not export image. Please try again.');
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `${currentUsername}-github-contributions-${currentTheme}.png`;
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }, 'image/png');
+        } catch (err) {
+          showError('Failed to generate PNG image.');
+        } finally {
+          $btn.prop('disabled', false);
+          $text.text('Download PNG');
+        }
+      });
+
+      // Tooltip hover
+      $('#calendarGrid').on('mouseenter', 'div.cursor-pointer', function () {
+        const info = $(this).data('info');
+        if (!info) return;
+        const label = info.count === 0 ? 'No contributions' : `${info.count} contribution${info.count > 1 ? 's' : ''}`;
+        const formattedDate = new Date(info.date + 'T00:00:00').toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        });
+        $('#tooltip').text(`${label} on ${formattedDate}`).removeClass('hidden');
+      }).on('mousemove', 'div.cursor-pointer', function (e) {
+        $('#tooltip').css({
+          left: e.clientX + 12 + 'px',
+          top: e.clientY - 36 + 'px'
+        });
+      }).on('mouseleave', 'div.cursor-pointer', function () {
+        $('#tooltip').addClass('hidden');
+      });
+
+      // Initialize from URL params or default to sannlynnhtun-coding
+      const params = new URLSearchParams(window.location.search);
+      const initialTheme = params.get('theme') || 'github';
+      const initialUser = params.get('user') || 'sannlynnhtun-coding';
+
+      applyTheme(initialTheme);
+      $('#usernameInput').val(initialUser);
+      loadContributions(initialUser);
+    });
+  </script>
+</body>
+</html>
